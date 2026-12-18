@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101513">
+<meta name="description" content="Планировщик домашних дел и уборки">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+
+<title>Чистый дом — планировщик уборки</title>
+<style>
+:root{--bg:#101513;--panel:#19211d;--panel2:#202b25;--line:#2c3931;--text:#f1f5f2;--muted:#a2afa7;--green:#8bd5a5;--green2:#315e43;--red:#e58b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{max-width:1120px;margin:auto;padding:28px 20px 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:var(--green2);display:grid;place-items:center;font-size:23px}
+h1{font-size:23px;margin:0;letter-spacing:-.5px}header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.date{color:var(--muted);font-size:13px}
+.welcome{margin-bottom:22px}.welcome h2{font-size:27px;margin:0 0 5px}.welcome p{color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 26px}
+.stat,.panel,.room{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.stat{padding:17px}.stat-label{color:var(--muted);font-size:13px}.stat-value{font-size:27px;font-weight:700;margin-top:4px}.stat small{color:var(--green);font-size:12px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.panel{padding:20px;margin-bottom:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+h3{margin:0;font-size:17px}.muted{color:var(--muted);font-size:13px}
+.rooms{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.room{padding:15px;background:var(--panel2)}.room-top{display:flex;justify-content:space-between;align-items:center}.room-icon{font-size:23px}.room strong{font-size:14px}.room small{display:block;color:var(--muted);margin-top:5px}
+.progress{height:6px;border-radius:8px;background:#344139;margin-top:12px;overflow:hidden}.progress span{height:100%;display:block;background:var(--green);border-radius:8px}
+.task-list{display:grid;gap:9px}.task{display:flex;align-items:center;gap:11px;background:var(--panel2);padding:11px 12px;border-radius:12px}
+.task input{accent-color:var(--green);width:17px;height:17px}.task-main{flex:1;min-width:0}.task-name{font-size:14px}.task.done .task-name{text-decoration:line-through;color:var(--muted)}.task-meta{font-size:12px;color:var(--muted)}
+.tag{font-size:11px;color:var(--green);background:#294534;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.btn{border:0;border-radius:11px;padding:10px 14px;background:var(--green);color:#102017;font-weight:650}.btn:hover{filter:brightness(1.06)}.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn.danger{background:#482a2a;color:#ffdada}
+input[type=text],select{width:100%;background:#111915;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;outline:none}
+input:focus,select:focus{border-color:var(--green)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid .wide{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{padding:20px;text-align:center;color:var(--muted);background:var(--panel2);border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{gap:9px}.stat{padding:13px}.stat-value{font-size:23px}.date{display:none}}
+@media(max-width:440px){.app{padding:20px 13px}.rooms{grid-template-columns:1fr 1fr}.welcome h2{font-size:23px}.stat-label{font-size:11px}.stat-value{font-size:21px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="logo">⌂</div><div><h1>Чистый дом</h1><p>Порядок начинается с плана</p></div></div>
+  <div class="date" id="today"></div>
+</header>
+<section class="welcome">
+  <h2>Твой дом — под контролем ✨</h2>
+  <p>Планируй домашние дела, отмечай выполненное и следи за прогрессом.</p>
+</section>
+<section class="stats">
+  <div class="stat"><div class="stat-label">Всего задач</div><div class="stat-value" id="total">0</div><small>В твоём списке</small></div>
+  <div class="stat"><div class="stat-label">Выполнено</div><div class="stat-value" id="completed">0</div><small>Отличная работа!</small></div>
+  <div class="stat"><div class="stat-label">Осталось</div><div class="stat-value" id="remaining">0</div><small>Всё постепенно получится</small></div>
+</section>
+<div class="layout">
+  <main>
+    <section class="panel">
+      <div class="panel-head"><h3>Комнаты</h3><span class="muted">Прогресс по дому</span></div>
+      <div class="rooms" id="rooms"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Список задач</h3><select id="filter" style="width:auto;max-width:150px"><option value="all">Все задачи</option><option value="active">Невыполненные</option><option value="done">Выполненные</option></select></div>
+      <div class="task-list" id="tasks"></div>
+    </section>
+  </main>
+  <aside>
+    <section class="panel">
+      <div class="panel-head"><h3>Добавить задачу</h3></div>
+      <form id="taskForm">
+        <div class="form-grid">
+          <div class="wide"><input id="taskName" type="text" placeholder="Например, пропылесосить" maxlength="70" required></div>
+          <div><select id="taskRoom"><option value="Кухня">🍽️ Кухня</option><option value="Спальня">🛏️ Спальня</option><option value="Ванная">🛁 Ванная</option><option value="Гостиная">🛋️ Гостиная</option><option value="Прихожая">🚪 Прихожая</option></select></div>
+          <div><select id="taskFrequency"><option value="Разово">Разово</option><option value="Каждый день">Каждый день</option><option value="Раз в неделю">Раз в неделю</option><option value="Раз в месяц">Раз в месяц</option></select></div>
+        </div>
+        <div class="actions"><button class="btn" type="submit">＋ Добавить задачу</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Твой прогресс</h3><span class="muted" id="percent">0%</span></div>
+      <div class="progress" style="height:10px"><span id="progressBar" style="width:0%"></span></div>
+      <p class="muted" id="progressText" style="margin:12px 0 0">Добавь первую задачу, чтобы начать.</p>
+      <div class="actions"><button class="btn secondary" id="addExamples" type="button">Добавить примеры задач</button><button class="btn danger" id="reset" type="button">Сбросить данные</button></div>
+    </section>
+  </aside>
+</div>
+<footer>Данные сохраняются в этом браузере на твоём устройстве.</footer>
+</div>
+<script>
+const roomInfo = {
+  "Кухня":{icon:"🍽️"},"Спальня":{icon:"🛏️"},"Ванная":{icon:"🛁"},"Гостиная":{icon:"🛋️"},"Прихожая":{icon:"🚪"}
+};
+const starterTasks = [
+  {id:1,name:"Протереть столешницу",room:"Кухня",frequency:"Каждый день",done:false},
+  {id:2,name:"Пропылесосить пол",room:"Гостиная",frequency:"Раз в неделю",done:false},
+  {id:3,name:"Протереть зеркало",room:"Ванная",frequency:"Раз в неделю",done:true},
+  {id:4,name:"Разобрать вещи",room:"Спальня",frequency:"Разово",done:false}
+];
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem("cleanHomeTasks") || "null") || starterTasks; } catch(e) { tasks = starterTasks; }
+const $ = id => document.getElementById(id);
+function save(){ localStorage.setItem("cleanHomeTasks",JSON.stringify(tasks)); }
+function render(){
+  const total=tasks.length, completed=tasks.filter(t=>t.done).length, remaining=total-completed;
+  $("total").textContent=total; $("completed").textContent=completed; $("remaining").textContent=remaining;
+  const pct=total?Math.round(completed/total*100):0;
+  $("percent").textContent=pct+"%"; $("progressBar").style.width=pct+"%";
+  $("progressText").textContent=total?`Выполнено ${completed} из ${total} задач. Так держать!`:"Добавь первую задачу, чтобы начать.";
+  $("rooms").innerHTML=Object.entries(roomInfo).map(([name,info])=>{
+    const list=tasks.filter(t=>t.room===name), done=list.filter(t=>t.done).length, p=list.length?Math.round(done/list.length*100):0;
+    return `<div class="room"><div class="room-top"><span class="room-icon">${info.icon}</span><span class="tag">${done}/${list.length}</span></div><strong>${name}</strong><small>${list.length?`Выполнено ${p}%`:"Пока нет задач"}</small><div class="progress"><span style="width:${p}%"></span></div></div>`;
+  }).join("");
+  const filter=$("filter").value;
+  const shown=tasks.filter(t=>filter==="all"||(filter==="active"&&!t.done)||(filter==="done"&&t.done));
+  $("tasks").innerHTML=shown.length?shown.map(t=>`<div class="task ${t.done?"done":""}"><input type="checkbox" ${t.done?"checked":""} aria-label="Отметить выполненной" onchange="toggleTask(${t.id})"><div class="task-main"><div class="task-name">${escapeHtml(t.name)}</div><div class="task-meta">${roomInfo[t.room]?.icon||"🏠"} ${escapeHtml(t.room)} · ${escapeHtml(t.frequency)}</div></div><button class="btn secondary" style="padding:6px 9px" onclick="deleteTask(${t.id})" aria-label="Удалить задачу">✕</button></div>`).join(""):`<div class="empty">${filter==="done"?"Пока нет выполненных задач.":"Здесь пока пусто. Добавь первую задачу!"}</div>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toggleTask(id){tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save();render();}
+function deleteTask(id){tasks=tasks.filter(t=>t.id!==id);save();render();}
+$("taskForm").addEventListener("submit",e=>{
+  e.preventDefault(); const name=$("taskName").value.trim(); if(!name)return;
+  tasks.unshift({id:Date.now(),name,room:$("taskRoom").value,frequency:$("taskFrequency").value,done:false});
+  save();$("taskName").value="";$("filter").value="all";render();
+});
+$("filter").addEventListener("change",render);
+$("addExamples").addEventListener("click",()=>{
+  const examples=[
+    ["Помыть пол","Кухня","Раз в неделю"],["Поменять постельное бельё","Спальня","Раз в неделю"],
+    ["Почистить раковину","Ванная","Каждый день"],["Вытереть пыль","Гостиная","Раз в неделю"]
+  ];
+  examples.forEach((x,i)=>tasks.push({id:Date.now()+i,name:x[0],room:x[1],frequency:x[2],done:false}));
+  save();render();
+});
+$("reset").addEventListener("click",()=>{
+  if(confirm("Удалить все задачи и вернуть начальный список?")){tasks=[];save();render();}
+});
+$("today").textContent=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.log("Service worker:", err));
+  });
+}
+</script>
+</body>
+</html>
